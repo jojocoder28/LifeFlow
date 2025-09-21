@@ -6,6 +6,7 @@ import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/com
 import { Button } from '@/components/ui/button';
 import { useToast } from '@/hooks/use-toast';
 import { getContextAwareReminder, ContextAwareReminderInput } from '@/ai/flows/context-aware-reminders';
+import { getBreakReminder, BreakReminderInput } from '@/ai/flows/break-reminder';
 import { getUserPreferences } from '@/services/firestore';
 import type { UserPreferences } from '@/lib/types';
 import { useAuth } from '@/hooks/use-auth';
@@ -17,6 +18,7 @@ type ReminderCardProps = {
 export function ReminderCard({ isBreakReminder = false }: ReminderCardProps) {
   const [isLoading, setIsLoading] = useState(false);
   const [preferences, setPreferences] = useState<UserPreferences | null>(null);
+  const [lastActionTime, setLastActionTime] = useState(new Date(Date.now() - 4 * 60 * 60 * 1000)); // Mock: 4 hours ago
   const { toast } = useToast();
   const { user } = useAuth();
 
@@ -48,15 +50,8 @@ export function ReminderCard({ isBreakReminder = false }: ReminderCardProps) {
         return;
       }
       
-      const input: ContextAwareReminderInput = {
-        lastHydrationTime: new Date(Date.now() - 3 * 60 * 60 * 1000).toISOString(), // Mock: 3 hours ago
-        currentTime: new Date().toISOString(),
-        userPreferences: {
-          hydrationReminderFrequency: preferences.hydrationReminderFrequency,
-        },
-      };
+      const currentTime = new Date();
 
-      // For break reminders, we use a different logic, for now a mock one
       if (isBreakReminder) {
          if (!preferences.breakReminders) {
             toast({
@@ -65,28 +60,54 @@ export function ReminderCard({ isBreakReminder = false }: ReminderCardProps) {
             });
             return;
          }
-        // This is a placeholder for a more complex break suggestion logic
+
+        const breakInput: BreakReminderInput = {
+            lastBreakTime: lastActionTime.toISOString(),
+            currentTime: currentTime.toISOString(),
+            userPreferences: {
+                workHours: preferences.workHours
+            }
+        };
+        
+        const result = await getBreakReminder(breakInput);
+
         toast({
             title: `🔔 ${title}`,
-            description: "You've been focused for a while. A short break could boost your productivity. How about a 5-minute walk?",
+            description: result.reminderMessage,
         });
-        return;
-      }
 
-      if (!preferences.hydrationReminders) {
+        if (result.needsReminder) {
+            setLastActionTime(currentTime);
+        }
+        
+      } else { // Hydration Reminder
+        if (!preferences.hydrationReminders) {
+            toast({
+                title: 'Hydration Disabled',
+                description: 'You have hydration reminders turned off in settings.',
+            });
+            return;
+        }
+
+        const hydrationInput: ContextAwareReminderInput = {
+            lastHydrationTime: lastActionTime.toISOString(),
+            currentTime: currentTime.toISOString(),
+            userPreferences: {
+            hydrationReminderFrequency: preferences.hydrationReminderFrequency,
+            },
+        };
+
+        const result = await getContextAwareReminder(hydrationInput);
+
         toast({
-            title: 'Hydration Disabled',
-            description: 'You have hydration reminders turned off in settings.',
+            title: `🔔 ${title}`,
+            description: result.reminderMessage,
         });
-        return;
+
+        if (result.needsReminder) {
+            setLastActionTime(currentTime);
+        }
       }
-
-      const result = await getContextAwareReminder(input);
-
-      toast({
-        title: `🔔 ${title}`,
-        description: result.reminderMessage,
-      });
 
     } catch (error) {
       toast({
