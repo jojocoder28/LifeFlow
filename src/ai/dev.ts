@@ -1,1 +1,6 @@
-// Flows will be imported for their side effects in this file.
+import { config } from 'dotenv';
+config();
+
+import '@/ai/flows/context-aware-reminders.ts';
+import '@/ai/flows/ai-smart-planner.ts';
+import '@/ai/flows/ai-chat-motivational-messages.ts';
