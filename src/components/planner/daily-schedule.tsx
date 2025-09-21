@@ -45,14 +45,18 @@ export function DailySchedule() {
     setIsLoading(true);
     setError(null);
     try {
-      // Pass the user ID to the AI planner
       const result = await aiSmartPlanner({ userId: user.uid });
-      // The AI returns a JSON string, which might be an object containing the plan array.
-      const parsedResult = JSON.parse(result.dailyPlan);
       
-      // Check if the parsed result has a `dailyPlan` property and it's an array
-      const scheduleArray = Array.isArray(parsedResult?.dailyPlan) ? parsedResult.dailyPlan : parsedResult;
+      let parsedResult;
+      try {
+        parsedResult = JSON.parse(result.dailyPlan);
+      } catch (jsonError) {
+        console.error("Failed to parse AI response:", jsonError);
+        console.error("Invalid JSON string:", result.dailyPlan);
+        throw new Error("AI returned an invalid plan format.");
+      }
 
+      const scheduleArray = Array.isArray(parsedResult?.dailyPlan) ? parsedResult.dailyPlan : parsedResult;
 
       if (!scheduleArray || !Array.isArray(scheduleArray) || scheduleArray.length === 0) {
         setPlan(fallbackPlan);
