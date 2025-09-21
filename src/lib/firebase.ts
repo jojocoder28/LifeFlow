@@ -3,12 +3,12 @@ import { initializeApp, getApps, getApp } from 'firebase/app';
 import { getFirestore, initializeFirestore, memoryLocalCache } from 'firebase/firestore';
 
 const firebaseConfig = {
-  projectId: 'studio-4803035115-4fc90',
-  appId: '1:358456756320:web:34ad053b499335fdaadb05',
-  apiKey: 'AIzaSyB4VN-HciATGH-Y_uF4ym3l9TMFAy-GFe4',
-  authDomain: 'studio-4803035115-4fc90.firebaseapp.com',
-  measurementId: '',
-  messagingSenderId: '358456756320',
+  apiKey: "AIzaSyB4VN-HciATGH-Y_uF4ym3l9TMFAy-GFe4",
+  authDomain: "studio-4803035115-4fc90.firebaseapp.com",
+  projectId: "studio-4803035115-4fc90",
+  storageBucket: "studio-4803035115-4fc90.firebasestorage.app",
+  messagingSenderId: "358456756320",
+  appId: "1:358456756320:web:34ad053b499335fdaadb05"
 };
 
 // Initialize Firebase
