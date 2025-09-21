@@ -20,6 +20,7 @@ import {
   Soup,
   ClipboardList,
   LogOut,
+  Calendar as CalendarIcon,
 } from 'lucide-react';
 import { usePathname } from 'next/navigation';
 import Link from 'next/link';
@@ -31,6 +32,7 @@ const menuItems = [
   { href: '/dashboard', label: 'Dashboard', icon: LayoutDashboard },
   { href: '/planner', label: 'AI Planner', icon: CalendarCheck },
   { href: '/tasks', label: 'Tasks', icon: ClipboardList },
+  { href: '/calendar', label: 'Calendar', icon: CalendarIcon },
   { href: '/nutrition', label: 'Nutrition', icon: Soup },
   { href: '/reminders', label: 'Reminders', icon: Bell },
   { href: '/chat', label: 'AI Chat', icon: BotMessageSquare },

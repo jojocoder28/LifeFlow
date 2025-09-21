@@ -77,7 +77,15 @@ export async function getTasksForUser(userId: string): Promise<Task[]> {
 export async function getCalendarEventsForUser(userId: string): Promise<CalendarEvent[]> {
     const q = query(collection(db, EVENTS_COLLECTION), where('userId', '==', userId));
     const querySnapshot = await getDocs(q);
-    return querySnapshot.docs.map((doc) => ({ id: doc.id, ...doc.data() } as CalendarEvent));
+    return querySnapshot.docs.map((doc) => {
+        const data = doc.data();
+        return {
+             id: doc.id, 
+             ...data, 
+             startTime: (data.startTime as Timestamp).toDate().toISOString(),
+             endTime: (data.endTime as Timestamp).toDate().toISOString(),
+        } as CalendarEvent;
+    });
 }
 
 export async function getHabitsForUser(userId: string): Promise<Habit[]> {
@@ -98,6 +106,17 @@ export async function createTask(userId: string, task: Omit<Task, 'id' | 'userId
     await addDoc(collection(db, TASKS_COLLECTION), newTask);
 }
 
+// --- Calendar Event Management ---
+export async function createCalendarEvent(userId: string, event: Omit<CalendarEvent, 'id' | 'userId'>): Promise<void> {
+    const newEvent = {
+        ...event,
+        userId: userId,
+        startTime: Timestamp.fromDate(new Date(event.startTime)),
+        endTime: Timestamp.fromDate(new Date(event.endTime)),
+    };
+    await addDoc(collection(db, EVENTS_COLLECTION), newEvent);
+}
+
 
 // --- Mood Logging ---
 export async function logMood(userId: string, mood: 'Happy' | 'Neutral' | 'Sad', notes?: string): Promise<void> {
@@ -109,5 +128,3 @@ export async function logMood(userId: string, mood: 'Happy' | 'Neutral' | 'Sad',
     };
     await addDoc(collection(db, MOODLOGS_COLLECTION), moodLog);
 }
-
-// In a future step, we can add functions to create/update tasks, habits, etc.
