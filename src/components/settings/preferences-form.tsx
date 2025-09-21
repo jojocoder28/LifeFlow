@@ -1,21 +1,88 @@
 'use client';
 
+import { useEffect, useState } from 'react';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription, CardFooter } from '@/components/ui/card';
 import { Label } from '@/components/ui/label';
 import { Switch } from '@/components/ui/switch';
 import { Button } from '@/components/ui/button';
 import { useToast } from '@/hooks/use-toast';
+import { getUserPreferences, updateUserPreferences } from '@/services/firestore';
+import type { UserPreferences } from '@/lib/types';
+import { Skeleton } from '@/components/ui/skeleton';
+import { Loader2 } from 'lucide-react';
 
 export function PreferencesForm() {
   const { toast } = useToast();
+  const [preferences, setPreferences] = useState<UserPreferences | null>(null);
+  const [isLoading, setIsLoading] = useState(true);
+  const [isSaving, setIsSaving] = useState(false);
 
-  const handleSubmit = (e: React.FormEvent) => {
-    e.preventDefault();
-    toast({
-      title: 'Preferences Saved!',
-      description: 'Your settings have been updated.',
-    });
+  useEffect(() => {
+    async function fetchPreferences() {
+      try {
+        setIsLoading(true);
+        const prefs = await getUserPreferences();
+        setPreferences(prefs);
+      } catch (error) {
+        toast({
+          variant: 'destructive',
+          title: 'Error fetching preferences',
+          description: 'Could not load your settings. Please try again later.',
+        });
+        console.error(error);
+      } finally {
+        setIsLoading(false);
+      }
+    }
+    fetchPreferences();
+  }, [toast]);
+
+  const handleSwitchChange = (id: keyof UserPreferences, checked: boolean) => {
+    if (preferences) {
+      setPreferences({ ...preferences, [id]: checked });
+    }
   };
+
+  const handleSubmit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!preferences) return;
+
+    setIsSaving(true);
+    try {
+      await updateUserPreferences(preferences);
+      toast({
+        title: 'Preferences Saved!',
+        description: 'Your settings have been updated.',
+      });
+    } catch (error) {
+      toast({
+        variant: 'destructive',
+        title: 'Error saving preferences',
+        description: 'Could not save your settings. Please try again.',
+      });
+      console.error(error);
+    } finally {
+      setIsSaving(false);
+    }
+  };
+  
+  if (isLoading) {
+    return (
+        <Card className="max-w-2xl">
+            <CardHeader>
+                <Skeleton className="h-8 w-48" />
+                <Skeleton className="h-4 w-full max-w-sm" />
+            </CardHeader>
+            <CardContent className="space-y-6">
+                <Skeleton className="h-40 w-full" />
+                <Skeleton className="h-32 w-full" />
+            </CardContent>
+            <CardFooter>
+                <Skeleton className="h-10 w-32" />
+            </CardFooter>
+        </Card>
+    )
+  }
 
   return (
     <form onSubmit={handleSubmit}>
@@ -30,16 +97,28 @@ export function PreferencesForm() {
           <div className="space-y-4 rounded-lg border p-4">
             <h3 className="font-medium">Notifications</h3>
             <div className="flex items-center justify-between">
-              <Label htmlFor="hydration-reminders">Hydration Reminders</Label>
-              <Switch id="hydration-reminders" defaultChecked />
+              <Label htmlFor="hydrationReminders">Hydration Reminders</Label>
+              <Switch
+                id="hydrationReminders"
+                checked={preferences?.hydrationReminders}
+                onCheckedChange={(checked) => handleSwitchChange('hydrationReminders', checked)}
+              />
             </div>
             <div className="flex items-center justify-between">
-              <Label htmlFor="break-reminders">Break Reminders</Label>
-              <Switch id="break-reminders" defaultChecked />
+              <Label htmlFor="breakReminders">Break Reminders</Label>
+              <Switch
+                id="breakReminders"
+                checked={preferences?.breakReminders}
+                onCheckedChange={(checked) => handleSwitchChange('breakReminders', checked)}
+              />
             </div>
             <div className="flex items-center justify-between">
-              <Label htmlFor="mood-checkin">Daily Mood Check-in</Label>
-              <Switch id="mood-checkin" />
+              <Label htmlFor="moodCheckin">Daily Mood Check-in</Label>
+              <Switch
+                id="moodCheckin"
+                checked={preferences?.moodCheckin}
+                onCheckedChange={(checked) => handleSwitchChange('moodCheckin', checked)}
+              />
             </div>
           </div>
 
@@ -63,7 +142,10 @@ export function PreferencesForm() {
           </div>
         </CardContent>
         <CardFooter>
-            <Button type="submit">Save Preferences</Button>
+          <Button type="submit" disabled={isSaving}>
+            {isSaving && <Loader2 className="mr-2 animate-spin" />}
+            Save Preferences
+          </Button>
         </CardFooter>
       </Card>
     </form>
