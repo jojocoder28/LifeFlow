@@ -17,8 +17,9 @@ const app = !getApps().length ? initializeApp(firebaseConfig) : getApp();
 // To avoid "client is offline" errors during server-side rendering,
 // we initialize Firestore with memory-only cache, as file-system-based
 // persistence is not available in server environments.
-const db = initializeFirestore(app, {
-    localCache: memoryLocalCache()
-});
+const db = typeof window === 'undefined' 
+  ? initializeFirestore(app, { localCache: memoryLocalCache() })
+  : getFirestore(app);
+
 
 export { app, db };

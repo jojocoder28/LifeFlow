@@ -66,7 +66,7 @@ export function PreferencesForm() {
     }
   };
   
-  if (isLoading) {
+  if (isLoading || !preferences) {
     return (
         <Card className="max-w-2xl">
             <CardHeader>
@@ -100,7 +100,7 @@ export function PreferencesForm() {
               <Label htmlFor="hydrationReminders">Hydration Reminders</Label>
               <Switch
                 id="hydrationReminders"
-                checked={preferences?.hydrationReminders}
+                checked={preferences.hydrationReminders}
                 onCheckedChange={(checked) => handleSwitchChange('hydrationReminders', checked)}
               />
             </div>
@@ -108,7 +108,7 @@ export function PreferencesForm() {
               <Label htmlFor="breakReminders">Break Reminders</Label>
               <Switch
                 id="breakReminders"
-                checked={preferences?.breakReminders}
+                checked={preferences.breakReminders}
                 onCheckedChange={(checked) => handleSwitchChange('breakReminders', checked)}
               />
             </div>
@@ -116,7 +116,7 @@ export function PreferencesForm() {
               <Label htmlFor="moodCheckin">Daily Mood Check-in</Label>
               <Switch
                 id="moodCheckin"
-                checked={preferences?.moodCheckin}
+                checked={preferences.moodCheckin}
                 onCheckedChange={(checked) => handleSwitchChange('moodCheckin', checked)}
               />
             </div>

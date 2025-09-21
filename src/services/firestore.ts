@@ -12,6 +12,7 @@ import {
   query,
   where,
   updateDoc,
+  addDoc,
 } from 'firebase/firestore';
 
 const USERS_COLLECTION = 'users';
@@ -26,7 +27,7 @@ const MOCK_USER_ID = 'mock-user-123';
 
 // --- User Preferences ---
 
-export async function getUserPreferences(): Promise<UserPreferences | null> {
+export async function getUserPreferences(): Promise<UserPreferences> {
   const userDocRef = doc(db, USERS_COLLECTION, MOCK_USER_ID);
   const userDoc = await getDoc(userDocRef);
 
@@ -88,10 +89,7 @@ export async function logMood(mood: 'Happy' | 'Neutral' | 'Sad', notes?: string)
         notes: notes || '',
         timestamp: new Date().toISOString(),
     };
-    // In a real app, we'd use addDoc to get a unique ID.
-    // For simplicity, we'll create a predictable ID for now.
-    const newLogRef = doc(db, MOODLOGS_COLLECTION, `log-${Date.now()}`);
-    await setDoc(newLogRef, moodLog);
+    await addDoc(collection(db, MOODLOGS_COLLECTION), moodLog);
 }
 
 // In a future step, we can add functions to create/update tasks, habits, etc.
