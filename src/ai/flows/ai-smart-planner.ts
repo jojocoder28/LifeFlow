@@ -25,8 +25,16 @@ const AISmartPlannerInputSchema = z.object({
 });
 export type AISmartPlannerInput = z.infer<typeof AISmartPlannerInputSchema>;
 
+// Define a schema for a single schedule item
+const ScheduleItemSchema = z.object({
+    time: z.string().describe("The start time of the schedule item in HH:mm format."),
+    title: z.string().describe("The title or name of the schedule item."),
+    type: z.enum(['event', 'task', 'break', 'habit']).describe("The type of the schedule item."),
+    duration: z.number().describe("The duration of the item in minutes."),
+});
+
 const AISmartPlannerOutputSchema = z.object({
-  dailyPlan: z.string().describe('A personalized daily plan, in JSON format.'),
+  dailyPlan: z.array(ScheduleItemSchema).describe('A personalized daily plan, structured as an array of schedule items.'),
 });
 export type AISmartPlannerOutput = z.infer<typeof AISmartPlannerOutputSchema>;
 
@@ -57,7 +65,7 @@ const prompt = ai.definePrompt({
   - Schedule tasks around existing calendar events.
   - Incorporate user habits into the plan (e.g., schedule breaks for hydration).
   - Respect user preferences (e.g., preferred work hours).
-  - Return the plan in JSON format.
+  - Return the plan as a structured array of schedule items.
 
   Here is the information you will use to generate the plan:
 
@@ -65,8 +73,8 @@ const prompt = ai.definePrompt({
   Tasks: {{{tasks}}}
   Habits: {{{habits}}}
   User Preferences: {{{userPreferences}}}
-
-  Daily Plan:`,
+  
+  Generate the daily plan.`,
 });
 
 const aiSmartPlannerFlow = ai.defineFlow(
