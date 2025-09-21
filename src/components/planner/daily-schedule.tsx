@@ -9,6 +9,7 @@ import { useToast } from '@/hooks/use-toast';
 import { Skeleton } from '@/components/ui/skeleton';
 import { Badge } from '@/components/ui/badge';
 import { Separator } from '@/components/ui/separator';
+import { useAuth } from '@/hooks/use-auth';
 
 type ScheduleItem = {
   time: string;
@@ -22,7 +23,7 @@ const fallbackPlan: ScheduleItem[] = [
     { time: "09:00", title: "Review Today's Plan", type: "task", duration: 15 },
     { time: "09:15", title: "Focus Work Session 1", type: "task", duration: 90 },
     { time: "10:45", title: "Hydration & Stretch Break", type: "break", duration: 15 },
-    { time: "11:00", title: "Check Emails & Messages", type: "task", duration: 30 },
+    { time: "11:00", title: "Check Emails & Messages", type "task", duration: 30 },
     { time: "11:30", title: "Focus Work Session 2", type: "task", duration: 60 },
     { time: "12:30", title: "Lunch Break", type: "break", duration: 60 },
     { time: "13:30", title: "Team Meeting", type: "event", duration: 45 },
@@ -37,13 +38,15 @@ export function DailySchedule() {
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const { toast } = useToast();
+  const { user } = useAuth();
 
   const generatePlan = async () => {
+    if (!user) return;
     setIsLoading(true);
     setError(null);
     try {
-      // Call the AI planner which now fetches data from Firestore automatically.
-      const result = await aiSmartPlanner({});
+      // Pass the user ID to the AI planner
+      const result = await aiSmartPlanner({ userId: user.uid });
       const parsedPlan = JSON.parse(result.dailyPlan);
 
       if (!parsedPlan || parsedPlan.length === 0) {
@@ -75,10 +78,11 @@ export function DailySchedule() {
   };
 
   useEffect(() => {
-    generatePlan();
-    // The empty dependency array ensures this runs once on mount.
+    if(user) {
+      generatePlan();
+    }
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []);
+  }, [user]);
 
   const typeToColor: Record<ScheduleItem['type'], string> = {
     event: 'bg-purple-100 text-purple-800 border-purple-200 dark:bg-purple-900/50 dark:text-purple-200 dark:border-purple-800',
@@ -144,7 +148,7 @@ export function DailySchedule() {
           <CardTitle>Today's Schedule</CardTitle>
           <CardDescription>A timeline of your day, powered by your data.</CardDescription>
         </div>
-        <Button onClick={generatePlan} disabled={isLoading}>
+        <Button onClick={generatePlan} disabled={isLoading || !user}>
           {isLoading ? (
             <Loader2 className="mr-2 h-4 w-4 animate-spin" />
           ) : (

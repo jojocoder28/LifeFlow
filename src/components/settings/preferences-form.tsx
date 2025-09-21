@@ -10,18 +10,21 @@ import { getUserPreferences, updateUserPreferences } from '@/services/firestore'
 import type { UserPreferences } from '@/lib/types';
 import { Skeleton } from '@/components/ui/skeleton';
 import { Loader2 } from 'lucide-react';
+import { useAuth } from '@/hooks/use-auth';
 
 export function PreferencesForm() {
   const { toast } = useToast();
+  const { user } = useAuth();
   const [preferences, setPreferences] = useState<UserPreferences | null>(null);
   const [isLoading, setIsLoading] = useState(true);
   const [isSaving, setIsSaving] = useState(false);
 
   useEffect(() => {
     async function fetchPreferences() {
+      if (!user) return;
       try {
         setIsLoading(true);
-        const prefs = await getUserPreferences();
+        const prefs = await getUserPreferences(user.uid);
         setPreferences(prefs);
       } catch (error) {
         toast({
@@ -35,7 +38,7 @@ export function PreferencesForm() {
       }
     }
     fetchPreferences();
-  }, [toast]);
+  }, [user, toast]);
 
   const handleSwitchChange = (id: keyof UserPreferences, checked: boolean) => {
     if (preferences) {
@@ -45,11 +48,11 @@ export function PreferencesForm() {
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!preferences) return;
+    if (!preferences || !user) return;
 
     setIsSaving(true);
     try {
-      await updateUserPreferences(preferences);
+      await updateUserPreferences(user.uid, preferences);
       toast({
         title: 'Preferences Saved!',
         description: 'Your settings have been updated.',

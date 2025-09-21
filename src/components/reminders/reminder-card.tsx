@@ -8,6 +8,7 @@ import { useToast } from '@/hooks/use-toast';
 import { getContextAwareReminder, ContextAwareReminderInput } from '@/ai/flows/context-aware-reminders';
 import { getUserPreferences } from '@/services/firestore';
 import type { UserPreferences } from '@/lib/types';
+import { useAuth } from '@/hooks/use-auth';
 
 type ReminderCardProps = {
   isBreakReminder?: boolean;
@@ -17,14 +18,16 @@ export function ReminderCard({ isBreakReminder = false }: ReminderCardProps) {
   const [isLoading, setIsLoading] = useState(false);
   const [preferences, setPreferences] = useState<UserPreferences | null>(null);
   const { toast } = useToast();
+  const { user } = useAuth();
 
   useEffect(() => {
     async function fetchPreferences() {
-      const prefs = await getUserPreferences();
+      if (!user) return;
+      const prefs = await getUserPreferences(user.uid);
       setPreferences(prefs);
     }
     fetchPreferences();
-  }, []);
+  }, [user]);
 
   const title = isBreakReminder ? 'Take a Break' : 'Hydration Reminder';
   const description = isBreakReminder

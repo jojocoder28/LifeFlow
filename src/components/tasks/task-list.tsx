@@ -9,18 +9,24 @@ import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle }
 import { Badge } from '@/components/ui/badge';
 import { format } from 'date-fns';
 import { cn } from '@/lib/utils';
+import { useAuth } from '@/hooks/use-auth';
 
 export function TaskList() {
   const [tasks, setTasks] = useState<Task[]>([]);
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
+  const { user } = useAuth();
 
   useEffect(() => {
     async function fetchTasks() {
+      if (!user) {
+        setIsLoading(false);
+        return;
+      };
       try {
         setIsLoading(true);
         setError(null);
-        const userTasks = await getTasksForUser();
+        const userTasks = await getTasksForUser(user.uid);
         
         // Sort tasks by due date
         userTasks.sort((a, b) => new Date(a.dueDate).getTime() - new Date(b.dueDate).getTime());
@@ -34,7 +40,7 @@ export function TaskList() {
       }
     }
     fetchTasks();
-  }, []);
+  }, [user]);
 
   if (isLoading) {
     return (
@@ -54,6 +60,18 @@ export function TaskList() {
           Oops! Something went wrong.
         </h3>
         <p className="mt-2 text-sm text-muted-foreground">{error}</p>
+      </div>
+    );
+  }
+  
+  if (!user) {
+     return (
+      <div className="flex flex-col items-center justify-center rounded-lg border border-dashed p-8 text-center">
+        <ClipboardList className="h-12 w-12 text-muted-foreground" />
+        <h3 className="mt-4 text-lg font-semibold">Please log in.</h3>
+        <p className="mt-2 text-sm text-muted-foreground">
+          You need to be logged in to view your tasks.
+        </p>
       </div>
     );
   }

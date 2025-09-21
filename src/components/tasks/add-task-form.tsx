@@ -34,6 +34,7 @@ import { useToast } from '@/hooks/use-toast';
 import { createTask } from '@/services/firestore';
 import { cn } from '@/lib/utils';
 import { Card, CardHeader, CardTitle, CardContent, CardFooter } from '../ui/card';
+import { useAuth } from '@/hooks/use-auth';
 
 const formSchema = z.object({
   title: z.string().min(3, {
@@ -54,6 +55,7 @@ type AddTaskFormProps = {
 
 export function AddTaskForm({ onTaskAdded }: AddTaskFormProps) {
   const { toast } = useToast();
+  const { user } = useAuth();
   
   const form = useForm<z.infer<typeof formSchema>>({
     resolver: zodResolver(formSchema),
@@ -65,8 +67,16 @@ export function AddTaskForm({ onTaskAdded }: AddTaskFormProps) {
   });
 
   async function onSubmit(values: z.infer<typeof formSchema>) {
+    if (!user) {
+        toast({
+            variant: 'destructive',
+            title: 'Not authenticated',
+            description: 'You must be logged in to create a task.',
+        });
+        return;
+    }
     try {
-        await createTask({
+        await createTask(user.uid, {
             ...values,
             dueDate: values.dueDate.toISOString(),
         });
@@ -191,7 +201,7 @@ export function AddTaskForm({ onTaskAdded }: AddTaskFormProps) {
 
         </CardContent>
         <CardFooter>
-            <Button type="submit" disabled={form.formState.isSubmitting}>
+            <Button type="submit" disabled={form.formState.isSubmitting || !user}>
                 {form.formState.isSubmitting && <Loader2 className="mr-2 animate-spin" />}
                 Add Task
             </Button>

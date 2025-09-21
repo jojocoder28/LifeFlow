@@ -1,12 +1,13 @@
 'use client';
 
 import { cn } from '@/lib/utils';
-import { CheckCircle, Clock, Calendar, Check, AlertCircle } from 'lucide-react';
+import { CheckCircle, Clock, Calendar, AlertCircle } from 'lucide-react';
 import { getTasksForUser, getCalendarEventsForUser } from '@/services/firestore';
 import { useState, useEffect } from 'react';
 import type { Task, CalendarEvent } from '@/lib/types';
 import { Skeleton } from '@/components/ui/skeleton';
 import { format } from 'date-fns';
+import { useAuth } from '@/hooks/use-auth';
 
 type Activity = (Task | CalendarEvent) & { type: 'task' | 'event' };
 
@@ -14,13 +15,15 @@ export function ActivityFeed() {
   const [activities, setActivities] = useState<Activity[]>([]);
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
+  const { user } = useAuth();
 
   useEffect(() => {
     async function fetchActivities() {
+      if (!user) return;
       try {
         setIsLoading(true);
-        const tasks = await getTasksForUser();
-        const events = await getCalendarEventsForUser();
+        const tasks = await getTasksForUser(user.uid);
+        const events = await getCalendarEventsForUser(user.uid);
         
         const combined: Activity[] = [
           ...tasks.map(t => ({ ...t, type: 'task' as const })),
@@ -42,7 +45,7 @@ export function ActivityFeed() {
       }
     }
     fetchActivities();
-  }, []);
+  }, [user]);
 
   if (isLoading) {
     return (

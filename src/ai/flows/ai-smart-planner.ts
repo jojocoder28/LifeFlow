@@ -19,8 +19,10 @@ import {
   getUserPreferences,
 } from '@/services/firestore';
 
-// The flow no longer needs a complex input, as it fetches data directly.
-const AISmartPlannerInputSchema = z.object({});
+// The input now requires a userId to fetch the correct data.
+const AISmartPlannerInputSchema = z.object({
+  userId: z.string().describe('The ID of the user to generate the plan for.'),
+});
 export type AISmartPlannerInput = z.infer<typeof AISmartPlannerInputSchema>;
 
 const AISmartPlannerOutputSchema = z.object({
@@ -73,7 +75,7 @@ const aiSmartPlannerFlow = ai.defineFlow(
     inputSchema: AISmartPlannerInputSchema,
     outputSchema: AISmartPlannerOutputSchema,
   },
-  async () => {
+  async ({ userId }) => {
     // Fetch all necessary data from Firestore in parallel
     const [
         calendarEvents, 
@@ -81,10 +83,10 @@ const aiSmartPlannerFlow = ai.defineFlow(
         habits, 
         userPreferences
     ] = await Promise.all([
-        getCalendarEventsForUser(),
-        getTasksForUser(),
-        getHabitsForUser(),
-        getUserPreferences()
+        getCalendarEventsForUser(userId),
+        getTasksForUser(userId),
+        getHabitsForUser(userId),
+        getUserPreferences(userId)
     ]);
     
     // Prepare the data for the prompt

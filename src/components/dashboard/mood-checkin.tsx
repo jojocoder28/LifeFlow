@@ -6,6 +6,7 @@ import { Smile, Frown, Meh, Loader2 } from 'lucide-react';
 import { useState } from 'react';
 import { useToast } from '@/hooks/use-toast';
 import { logMood } from '@/services/firestore';
+import { useAuth } from '@/hooks/use-auth';
 
 const moods: { mood: 'Happy' | 'Neutral' | 'Sad'; icon: React.ElementType, color: string }[] = [
   { mood: 'Happy', icon: Smile, color: 'text-green-500' },
@@ -18,13 +19,14 @@ export function MoodCheckin() {
   const [notes, setNotes] = useState('');
   const [isLogging, setIsLogging] = useState(false);
   const { toast } = useToast();
+  const { user } = useAuth();
 
   const handleLogMood = async () => {
-    if (!selectedMood) return;
+    if (!selectedMood || !user) return;
 
     setIsLogging(true);
     try {
-      await logMood(selectedMood, notes);
+      await logMood(user.uid, selectedMood, notes);
       toast({
         title: "Mood Logged",
         description: `You've logged your mood as ${selectedMood}. Keep going!`,
@@ -56,7 +58,7 @@ export function MoodCheckin() {
             }`}
             onClick={() => setSelectedMood(mood)}
             aria-label={`Select ${mood} mood`}
-            disabled={isLogging}
+            disabled={isLogging || !user}
           >
             <Icon className={`h-8 w-8 ${color}`} />
           </Button>
@@ -70,7 +72,7 @@ export function MoodCheckin() {
             onChange={(e) => setNotes(e.target.value)}
             disabled={isLogging}
           />
-          <Button className="w-full" onClick={handleLogMood} disabled={isLogging}>
+          <Button className="w-full" onClick={handleLogMood} disabled={isLogging || !user}>
             {isLogging && <Loader2 className="mr-2 animate-spin" />}
             Log Mood
           </Button>

@@ -19,10 +19,13 @@ import {
   Settings,
   Soup,
   ClipboardList,
+  LogOut,
 } from 'lucide-react';
 import { usePathname } from 'next/navigation';
 import Link from 'next/link';
 import { Button } from '../ui/button';
+import { useAuth } from '@/hooks/use-auth';
+import { Avatar, AvatarFallback } from '../ui/avatar';
 
 const menuItems = [
   { href: '/dashboard', label: 'Dashboard', icon: LayoutDashboard },
@@ -35,6 +38,12 @@ const menuItems = [
 
 export function AppSidebar() {
   const pathname = usePathname();
+  const { user, logout } = useAuth();
+  
+  const getInitials = (name: string | null | undefined) => {
+    if (!name) return 'U';
+    return name.split(' ').map(n => n[0]).join('').substring(0, 2).toUpperCase();
+  }
 
   return (
     <Sidebar collapsible="icon" variant="sidebar" side="left">
@@ -69,7 +78,7 @@ export function AppSidebar() {
       </SidebarContent>
       <SidebarFooter className="border-t border-sidebar-border p-2">
         <SidebarMenu>
-          <SidebarMenuItem>
+           <SidebarMenuItem>
             <SidebarMenuButton
               asChild
               isActive={pathname.startsWith('/settings')}
@@ -80,6 +89,25 @@ export function AppSidebar() {
                 <span>Settings</span>
               </Link>
             </SidebarMenuButton>
+          </SidebarMenuItem>
+          <SidebarMenuItem>
+            <SidebarMenuButton onClick={logout} tooltip={{ children: 'Logout' }}>
+              <LogOut />
+              <span>Logout</span>
+            </SidebarMenuButton>
+          </SidebarMenuItem>
+           <SidebarMenuItem>
+              <SidebarMenuButton asChild size="lg" className="h-14" tooltip={{children: user?.displayName || user?.email}}>
+                 <div className="flex items-center gap-2">
+                    <Avatar className="h-9 w-9">
+                        <AvatarFallback>{getInitials(user?.displayName)}</AvatarFallback>
+                    </Avatar>
+                    <div className="flex flex-col">
+                        <span className="font-semibold text-sm">{user?.displayName || 'User'}</span>
+                        <span className="text-xs text-muted-foreground">{user?.email}</span>
+                    </div>
+                </div>
+              </SidebarMenuButton>
           </SidebarMenuItem>
         </SidebarMenu>
       </SidebarFooter>
