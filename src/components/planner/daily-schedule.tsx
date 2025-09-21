@@ -3,15 +3,17 @@
 import { useState, useEffect } from 'react';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
-import { Wand2, Loader2, AlertCircle } from 'lucide-react';
+import { Wand2, Loader2, AlertCircle, Save } from 'lucide-react';
 import { aiSmartPlanner } from '@/ai/flows/ai-smart-planner';
 import { useToast } from '@/hooks/use-toast';
 import { Skeleton } from '@/components/ui/skeleton';
 import { Badge } from '@/components/ui/badge';
 import { Separator } from '@/components/ui/separator';
 import { useAuth } from '@/hooks/use-auth';
+import { saveSchedule } from '@/services/firestore';
 
-type ScheduleItem = {
+export type ScheduleItem = {
+  id?: string;
   time: string;
   title: string;
   type: 'event' | 'task' | 'break' | 'habit';
@@ -36,6 +38,7 @@ const fallbackPlan: ScheduleItem[] = [
 export function DailySchedule() {
   const [plan, setPlan] = useState<ScheduleItem[] | null>(null);
   const [isLoading, setIsLoading] = useState(true);
+  const [isSaving, setIsSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const { toast } = useToast();
   const { user } = useAuth();
@@ -92,6 +95,28 @@ export function DailySchedule() {
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [user]);
+
+  const handleSaveSchedule = async () => {
+    if (!user || !plan) return;
+    setIsSaving(true);
+    try {
+      await saveSchedule(user.uid, plan);
+      toast({
+        title: 'Schedule Saved!',
+        description: 'Your AI-generated schedule has been added to your tasks and calendar.',
+      });
+    } catch (error) {
+      console.error('Failed to save schedule:', error);
+      toast({
+        variant: 'destructive',
+        title: 'Error Saving Schedule',
+        description: 'Could not save the schedule to your database.',
+      });
+    } finally {
+      setIsSaving(false);
+    }
+  };
+
 
   const typeToColor: Record<ScheduleItem['type'], string> = {
     event: 'bg-purple-100 text-purple-800 border-purple-200 dark:bg-purple-900/50 dark:text-purple-200 dark:border-purple-800',
@@ -157,14 +182,24 @@ export function DailySchedule() {
           <CardTitle>Today's Schedule</CardTitle>
           <CardDescription>A timeline of your day, powered by your data.</CardDescription>
         </div>
-        <Button onClick={generatePlan} disabled={isLoading || !user}>
-          {isLoading ? (
-            <Loader2 className="mr-2 h-4 w-4 animate-spin" />
-          ) : (
-            <Wand2 className="mr-2 h-4 w-4" />
-          )}
-          Regenerate
-        </Button>
+        <div className="flex gap-2">
+            <Button onClick={handleSaveSchedule} disabled={isLoading || isSaving || !user || !plan}>
+                {isSaving ? (
+                    <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+                ) : (
+                    <Save className="mr-2 h-4 w-4" />
+                )}
+                Save Schedule
+            </Button>
+            <Button onClick={generatePlan} disabled={isLoading || isSaving || !user} variant="outline">
+            {isLoading && !isSaving ? (
+                <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+            ) : (
+                <Wand2 className="mr-2 h-4 w-4" />
+            )}
+            Regenerate
+            </Button>
+        </div>
       </CardHeader>
       <CardContent>
         {error && <p className="mb-4 rounded-md bg-yellow-100 p-3 text-center text-sm text-yellow-800 dark:bg-yellow-900/50 dark:text-yellow-200">{error}</p>}

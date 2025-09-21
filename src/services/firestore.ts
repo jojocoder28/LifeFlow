@@ -13,7 +13,9 @@ import {
   updateDoc,
   addDoc,
   Timestamp,
+  writeBatch,
 } from 'firebase/firestore';
+import type { ScheduleItem } from '@/components/planner/daily-schedule';
 
 const USERS_COLLECTION = 'users';
 const TASKS_COLLECTION = 'tasks';
@@ -136,4 +138,42 @@ export async function logMood(userId: string, mood: 'Happy' | 'Neutral' | 'Sad',
         timestamp: new Date().toISOString(),
     };
     await addDoc(collection(db, MOODLOGS_COLLECTION), moodLog);
+}
+
+// --- AI Planner Schedule Management ---
+export async function saveSchedule(userId: string, schedule: ScheduleItem[]): Promise<void> {
+  const batch = writeBatch(db);
+  const today = new Date();
+  today.setHours(0, 0, 0, 0);
+
+  schedule.forEach((item) => {
+    const [hours, minutes] = item.time.split(':').map(Number);
+    const startTime = new Date(today);
+    startTime.setHours(hours, minutes);
+
+    if (item.type === 'task' || item.type === 'habit') {
+      const tasksCollection = collection(db, TASKS_COLLECTION);
+      const newTaskRef = doc(tasksCollection);
+      batch.set(newTaskRef, {
+        userId,
+        title: item.title,
+        estimatedTime: item.duration,
+        priority: 'medium', // Default priority for AI-generated tasks
+        completed: false,
+        dueDate: Timestamp.fromDate(startTime),
+      });
+    } else if (item.type === 'event' || item.type === 'break') {
+      const eventsCollection = collection(db, EVENTS_COLLECTION);
+      const newEventRef = doc(eventsCollection);
+      const endTime = new Date(startTime.getTime() + item.duration * 60000);
+      batch.set(newEventRef, {
+        userId,
+        title: item.title,
+        startTime: Timestamp.fromDate(startTime),
+        endTime: Timestamp.fromDate(endTime),
+      });
+    }
+  });
+
+  await batch.commit();
 }
