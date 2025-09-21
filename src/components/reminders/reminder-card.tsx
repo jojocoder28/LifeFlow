@@ -1,11 +1,13 @@
 'use client';
 
-import { useState } from 'react';
-import { Droplets, Coffee } from 'lucide-react';
+import { useState, useEffect } from 'react';
+import { Droplets, Coffee, Loader2 } from 'lucide-react';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { useToast } from '@/hooks/use-toast';
 import { getContextAwareReminder, ContextAwareReminderInput } from '@/ai/flows/context-aware-reminders';
+import { getUserPreferences } from '@/services/firestore';
+import type { UserPreferences } from '@/lib/types';
 
 type ReminderCardProps = {
   isBreakReminder?: boolean;
@@ -13,7 +15,16 @@ type ReminderCardProps = {
 
 export function ReminderCard({ isBreakReminder = false }: ReminderCardProps) {
   const [isLoading, setIsLoading] = useState(false);
+  const [preferences, setPreferences] = useState<UserPreferences | null>(null);
   const { toast } = useToast();
+
+  useEffect(() => {
+    async function fetchPreferences() {
+      const prefs = await getUserPreferences();
+      setPreferences(prefs);
+    }
+    fetchPreferences();
+  }, []);
 
   const title = isBreakReminder ? 'Take a Break' : 'Hydration Reminder';
   const description = isBreakReminder
@@ -25,25 +36,55 @@ export function ReminderCard({ isBreakReminder = false }: ReminderCardProps) {
   const handleReminderCheck = async () => {
     setIsLoading(true);
     try {
+      if (!preferences) {
+        toast({
+          variant: 'destructive',
+          title: 'Error',
+          description: 'Could not load user preferences.',
+        });
+        return;
+      }
+      
       const input: ContextAwareReminderInput = {
         lastHydrationTime: new Date(Date.now() - 3 * 60 * 60 * 1000).toISOString(), // Mock: 3 hours ago
         currentTime: new Date().toISOString(),
         userPreferences: {
-          hydrationReminderFrequency: 'every 2 hours',
+          hydrationReminderFrequency: preferences.hydrationReminderFrequency,
         },
       };
 
-      const result = await getContextAwareReminder(input);
-
-      let message = result.reminderMessage;
+      // For break reminders, we use a different logic, for now a mock one
       if (isBreakReminder) {
-        message = "You've been focused for a while. A short break could boost your productivity. How about a 5-minute walk?";
+         if (!preferences.breakReminders) {
+            toast({
+                title: 'Breaks Disabled',
+                description: 'You have break reminders turned off in settings.',
+            });
+            return;
+         }
+        // This is a placeholder for a more complex break suggestion logic
+        toast({
+            title: `🔔 ${title}`,
+            description: "You've been focused for a while. A short break could boost your productivity. How about a 5-minute walk?",
+        });
+        return;
       }
+
+      if (!preferences.hydrationReminders) {
+        toast({
+            title: 'Hydration Disabled',
+            description: 'You have hydration reminders turned off in settings.',
+        });
+        return;
+      }
+
+      const result = await getContextAwareReminder(input);
 
       toast({
         title: `🔔 ${title}`,
-        description: message,
+        description: result.reminderMessage,
       });
+
     } catch (error) {
       toast({
         variant: 'destructive',
@@ -66,7 +107,8 @@ export function ReminderCard({ isBreakReminder = false }: ReminderCardProps) {
         <CardDescription>{description}</CardDescription>
       </CardHeader>
       <CardContent>
-        <Button onClick={handleReminderCheck} disabled={isLoading} className="w-full">
+        <Button onClick={handleReminderCheck} disabled={isLoading || !preferences} className="w-full">
+          {isLoading ? <Loader2 className="mr-2 animate-spin" /> : null}
           {isLoading ? 'AI is thinking...' : buttonText}
         </Button>
       </CardContent>
