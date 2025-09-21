@@ -18,6 +18,7 @@ import {
   Bell,
   Settings,
   Soup,
+  ClipboardList,
 } from 'lucide-react';
 import { usePathname } from 'next/navigation';
 import Link from 'next/link';
@@ -26,6 +27,7 @@ import { Button } from '../ui/button';
 const menuItems = [
   { href: '/dashboard', label: 'Dashboard', icon: LayoutDashboard },
   { href: '/planner', label: 'AI Planner', icon: CalendarCheck },
+  { href: '/tasks', label: 'Tasks', icon: ClipboardList },
   { href: '/nutrition', label: 'Nutrition', icon: Soup },
   { href: '/reminders', label: 'Reminders', icon: Bell },
   { href: '/chat', label: 'AI Chat', icon: BotMessageSquare },

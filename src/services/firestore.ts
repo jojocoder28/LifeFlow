@@ -1,4 +1,3 @@
-// src/services/firestore.ts
 'use server';
 
 import { db } from '@/lib/firebase';
@@ -13,6 +12,7 @@ import {
   where,
   updateDoc,
   addDoc,
+  Timestamp,
 } from 'firebase/firestore';
 
 const USERS_COLLECTION = 'users';
@@ -31,7 +31,7 @@ export async function getUserPreferences(): Promise<UserPreferences> {
   const userDocRef = doc(db, USERS_COLLECTION, MOCK_USER_ID);
   const userDoc = await getDoc(userDocRef);
 
-  if (userDoc.exists()) {
+  if (userDoc.exists() && userDoc.data().preferences) {
     return userDoc.data().preferences as UserPreferences;
   } else {
     // Create default preferences if they don't exist
@@ -66,7 +66,15 @@ export async function updateUserPreferences(
 export async function getTasksForUser(): Promise<Task[]> {
   const q = query(collection(db, TASKS_COLLECTION), where('userId', '==', MOCK_USER_ID));
   const querySnapshot = await getDocs(q);
-  return querySnapshot.docs.map((doc) => ({ id: doc.id, ...doc.data() } as Task));
+  return querySnapshot.docs.map((doc) => {
+    const data = doc.data();
+    return { 
+        id: doc.id, 
+        ...data,
+        // Convert Firestore Timestamp to ISO string
+        dueDate: (data.dueDate as Timestamp).toDate().toISOString(),
+    } as Task;
+  });
 }
 
 export async function getCalendarEventsForUser(): Promise<CalendarEvent[]> {
@@ -80,6 +88,19 @@ export async function getHabitsForUser(): Promise<Habit[]> {
     const querySnapshot = await getDocs(q);
     return querySnapshot.docs.map((doc) => ({ id: doc.id, ...doc.data() } as Habit));
 }
+
+// --- Task Management ---
+export async function createTask(task: Omit<Task, 'id' | 'userId' | 'completed'>): Promise<void> {
+    const newTask = {
+        ...task,
+        userId: MOCK_USER_ID,
+        completed: false,
+        // Convert ISO string back to Firestore Timestamp for querying
+        dueDate: Timestamp.fromDate(new Date(task.dueDate)),
+    };
+    await addDoc(collection(db, TASKS_COLLECTION), newTask);
+}
+
 
 // --- Mood Logging ---
 export async function logMood(mood: 'Happy' | 'Neutral' | 'Sad', notes?: string): Promise<void> {
