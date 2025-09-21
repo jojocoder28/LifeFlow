@@ -47,9 +47,14 @@ export function DailySchedule() {
     try {
       // Pass the user ID to the AI planner
       const result = await aiSmartPlanner({ userId: user.uid });
-      const parsedPlan = JSON.parse(result.dailyPlan);
+      // The AI returns a JSON string, which might be an object containing the plan array.
+      const parsedResult = JSON.parse(result.dailyPlan);
+      
+      // Check if the parsed result has a `dailyPlan` property and it's an array
+      const scheduleArray = Array.isArray(parsedResult?.dailyPlan) ? parsedResult.dailyPlan : parsedResult;
 
-      if (!parsedPlan || parsedPlan.length === 0) {
+
+      if (!scheduleArray || !Array.isArray(scheduleArray) || scheduleArray.length === 0) {
         setPlan(fallbackPlan);
         toast({
             variant: 'default',
@@ -57,7 +62,7 @@ export function DailySchedule() {
             description: 'AI returned an empty plan. Displaying a sample schedule. Add some tasks or events!',
         });
       } else {
-        setPlan(parsedPlan);
+        setPlan(scheduleArray);
         toast({
             title: 'Plan Generated!',
             description: 'Your new daily schedule is ready.',
