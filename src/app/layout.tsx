@@ -4,7 +4,7 @@ import { Toaster } from '@/components/ui/toaster';
 import { cn } from '@/lib/utils';
 
 export const metadata: Metadata = {
-  title: 'LifeFlow',
+  title: 'LifeLens',
   description: 'Your AI-driven personal daily life companion.',
   icons: [{ rel: 'icon', url: '/icon.svg' }],
 };

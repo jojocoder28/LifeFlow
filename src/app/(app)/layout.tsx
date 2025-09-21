@@ -20,7 +20,7 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
                   <BrainCircuit className="text-primary" />
                 </Link>
             </Button>
-            <h1 className="font-headline text-lg font-semibold">LifeFlow</h1>
+            <h1 className="font-headline text-lg font-semibold">LifeLens</h1>
           </div>
           <SidebarTrigger />
         </header>

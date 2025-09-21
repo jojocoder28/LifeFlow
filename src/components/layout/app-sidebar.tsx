@@ -17,6 +17,7 @@ import {
   BotMessageSquare,
   Bell,
   Settings,
+  Soup,
 } from 'lucide-react';
 import { usePathname } from 'next/navigation';
 import Link from 'next/link';
@@ -25,6 +26,7 @@ import { Button } from '../ui/button';
 const menuItems = [
   { href: '/dashboard', label: 'Dashboard', icon: LayoutDashboard },
   { href: '/planner', label: 'AI Planner', icon: CalendarCheck },
+  { href: '/nutrition', label: 'Nutrition', icon: Soup },
   { href: '/reminders', label: 'Reminders', icon: Bell },
   { href: '/chat', label: 'AI Chat', icon: BotMessageSquare },
 ];
@@ -41,7 +43,7 @@ export function AppSidebar() {
               <BrainCircuit className="text-primary" />
             </Link>
           </Button>
-          <h1 className="font-headline text-lg font-semibold">LifeFlow</h1>
+          <h1 className="font-headline text-lg font-semibold">LifeLens</h1>
         </div>
         <SidebarTrigger className="hidden md:flex" />
       </SidebarHeader>
