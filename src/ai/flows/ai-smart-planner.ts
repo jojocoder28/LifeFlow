@@ -1,26 +1,26 @@
 'use server';
 
 /**
- * @fileOverview This file defines the AI Smart Planner flow, which generates a personalized daily plan for the user.
+ * @fileOverview This file defines the AI Smart Planner flow, which generates a personalized daily plan for the user
+ * by fetching data from Firestore.
  *
  * @exports {
  *   aiSmartPlanner: function - The main function to generate the daily plan.
- *   AISmartPlannerInput: type - The input type for the aiSmartPlanner function.
  *   AISmartPlannerOutput: type - The output type for the aiSmartPlanner function.
  * }
  */
 
 import {ai} from '@/ai/genkit';
 import {z} from 'genkit';
+import {
+  getCalendarEventsForUser,
+  getTasksForUser,
+  getHabitsForUser,
+  getUserPreferences,
+} from '@/services/firestore';
 
-const AISmartPlannerInputSchema = z.object({
-  calendarEvents: z
-    .string()
-    .describe('A list of calendar events for the day, in JSON format.'),
-  tasks: z.string().describe('A list of tasks for the day, in JSON format.'),
-  habits: z.string().describe('A list of user habits, in JSON format.'),
-  userPreferences: z.string().describe('User preferences like preferred work hours, in JSON format')
-});
+// The flow no longer needs a complex input, as it fetches data directly.
+const AISmartPlannerInputSchema = z.object({});
 export type AISmartPlannerInput = z.infer<typeof AISmartPlannerInputSchema>;
 
 const AISmartPlannerOutputSchema = z.object({
@@ -32,9 +32,19 @@ export async function aiSmartPlanner(input: AISmartPlannerInput): Promise<AISmar
   return aiSmartPlannerFlow(input);
 }
 
+// Define a schema for the data that will be passed to the prompt template.
+const PlannerPromptDataSchema = z.object({
+  calendarEvents: z
+    .string()
+    .describe('A list of calendar events for the day, in JSON format.'),
+  tasks: z.string().describe('A list of tasks for the day, in JSON format.'),
+  habits: z.string().describe('A list of user habits, in JSON format.'),
+  userPreferences: z.string().describe('User preferences like preferred work hours, in JSON format')
+});
+
 const prompt = ai.definePrompt({
   name: 'aiSmartPlannerPrompt',
-  input: {schema: AISmartPlannerInputSchema},
+  input: {schema: PlannerPromptDataSchema},
   output: {schema: AISmartPlannerOutputSchema},
   prompt: `You are an AI assistant designed to create personalized daily plans for users.
 
@@ -63,8 +73,29 @@ const aiSmartPlannerFlow = ai.defineFlow(
     inputSchema: AISmartPlannerInputSchema,
     outputSchema: AISmartPlannerOutputSchema,
   },
-  async input => {
-    const {output} = await prompt(input);
+  async () => {
+    // Fetch all necessary data from Firestore in parallel
+    const [
+        calendarEvents, 
+        tasks, 
+        habits, 
+        userPreferences
+    ] = await Promise.all([
+        getCalendarEventsForUser(),
+        getTasksForUser(),
+        getHabitsForUser(),
+        getUserPreferences()
+    ]);
+    
+    // Prepare the data for the prompt
+    const promptData = {
+        calendarEvents: JSON.stringify(calendarEvents),
+        tasks: JSON.stringify(tasks),
+        habits: JSON.stringify(habits),
+        userPreferences: JSON.stringify(userPreferences),
+    }
+
+    const {output} = await prompt(promptData);
     return output!;
   }
 );

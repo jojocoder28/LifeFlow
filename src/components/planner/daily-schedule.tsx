@@ -4,7 +4,7 @@ import { useState, useEffect } from 'react';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Wand2, Loader2, AlertCircle } from 'lucide-react';
-import { aiSmartPlanner, AISmartPlannerInput } from '@/ai/flows/ai-smart-planner';
+import { aiSmartPlanner } from '@/ai/flows/ai-smart-planner';
 import { useToast } from '@/hooks/use-toast';
 import { Skeleton } from '@/components/ui/skeleton';
 import { Badge } from '@/components/ui/badge';
@@ -17,37 +17,19 @@ type ScheduleItem = {
   duration: number; // in minutes
 };
 
-const mockInput: AISmartPlannerInput = {
-  calendarEvents: JSON.stringify([
-    { id: '1', title: 'Team Standup', startTime: '2023-10-27T09:00:00', endTime: '2023-10-27T09:30:00' },
-    { id: '2', title: 'Design Sync', startTime: '2023-10-27T14:00:00', endTime: '2023-10-27T15:00:00' },
-  ]),
-  tasks: JSON.stringify([
-    { id: 't1', title: 'Finish Q3 report', estimatedTime: 120, priority: 'high' },
-    { id: 't2', title: 'Review PRs', estimatedTime: 45, priority: 'medium' },
-    { id: 't3', title: 'Draft project proposal', estimatedTime: 90, priority: 'high' },
-  ]),
-  habits: JSON.stringify([
-    { id: 'h1', name: 'Hydrate', frequency: 'hourly' },
-    { id: 'h2', name: 'Short walk', frequency: 'every 2 hours' },
-  ]),
-  userPreferences: JSON.stringify({
-    workHours: { start: '09:00', end: '17:30' },
-    lunchBreak: '12:30',
-  }),
-};
-
+// Fallback plan in case the AI fails or the database is empty.
 const fallbackPlan: ScheduleItem[] = [
-    { time: "09:00", title: "Team Standup", type: "event", duration: 30 },
-    { time: "09:30", title: "Focus Work: Finish Q3 report", type: "task", duration: 90 },
-    { time: "11:00", title: "Hydration & Stretch Break", type: "break", duration: 10 },
-    { time: "11:10", title: "Focus Work: Draft project proposal", type: "task", duration: 80 },
+    { time: "09:00", title: "Review Today's Plan", type: "task", duration: 15 },
+    { time: "09:15", title: "Focus Work Session 1", type: "task", duration: 90 },
+    { time: "10:45", title: "Hydration & Stretch Break", type: "break", duration: 15 },
+    { time: "11:00", title: "Check Emails & Messages", type: "task", duration: 30 },
+    { time: "11:30", title: "Focus Work Session 2", type: "task", duration: 60 },
     { time: "12:30", title: "Lunch Break", type: "break", duration: 60 },
-    { time: "13:30", title: "Review PRs", type: "task", duration: 30 },
-    { time: "14:00", title: "Design Sync", type: "event", duration: 60 },
-    { time: "15:00", title: "Afternoon Walk", type: "habit", duration: 15 },
-    { time: "15:15", title: "Plan for tomorrow", type: "task", duration: 45 },
-    { time: "17:00", title: "Wrap up and sign off", type: "task", duration: 30 },
+    { time: "13:30", title: "Team Meeting", type: "event", duration: 45 },
+    { time: "14:15", title: "Afternoon Walk", type: "habit", duration: 15 },
+    { time: "14:30", title: "Focus Work Session 3", type: "task", duration: 90 },
+    { time: "16:00", title: "Plan for tomorrow", type: "task", duration: 30 },
+    { time: "16:30", title: "Wrap up and sign off", type: "task", duration: 30 },
 ];
 
 export function DailySchedule() {
@@ -60,13 +42,24 @@ export function DailySchedule() {
     setIsLoading(true);
     setError(null);
     try {
-      const result = await aiSmartPlanner(mockInput);
+      // Call the AI planner which now fetches data from Firestore automatically.
+      const result = await aiSmartPlanner({});
       const parsedPlan = JSON.parse(result.dailyPlan);
-      setPlan(parsedPlan);
-      toast({
-        title: 'Plan Generated!',
-        description: 'Your new daily schedule is ready.',
-      });
+
+      if (!parsedPlan || parsedPlan.length === 0) {
+        setPlan(fallbackPlan);
+        toast({
+            variant: 'default',
+            title: 'Empty Plan',
+            description: 'AI returned an empty plan. Displaying a sample schedule. Add some tasks or events!',
+        });
+      } else {
+        setPlan(parsedPlan);
+        toast({
+            title: 'Plan Generated!',
+            description: 'Your new daily schedule is ready.',
+        });
+      }
     } catch (e) {
       console.error('Failed to generate plan:', e);
       setError('The AI failed to generate a plan. Displaying a sample schedule.');
@@ -83,6 +76,8 @@ export function DailySchedule() {
 
   useEffect(() => {
     generatePlan();
+    // The empty dependency array ensures this runs once on mount.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
   const typeToColor: Record<ScheduleItem['type'], string> = {
@@ -96,7 +91,7 @@ export function DailySchedule() {
     if (isLoading) {
       return (
         <div className="space-y-4">
-          {[...Array(5)].map((_, i) => (
+          {[...Array(7)].map((_, i) => (
             <Skeleton key={i} className="h-16 w-full" />
           ))}
         </div>
@@ -147,7 +142,7 @@ export function DailySchedule() {
       <CardHeader className="flex flex-row items-center justify-between">
         <div>
           <CardTitle>Today's Schedule</CardTitle>
-          <CardDescription>A timeline of your day.</CardDescription>
+          <CardDescription>A timeline of your day, powered by your data.</CardDescription>
         </div>
         <Button onClick={generatePlan} disabled={isLoading}>
           {isLoading ? (
