@@ -23,7 +23,7 @@ const fallbackPlan: ScheduleItem[] = [
     { time: "09:00", title: "Review Today's Plan", type: "task", duration: 15 },
     { time: "09:15", title: "Focus Work Session 1", type: "task", duration: 90 },
     { time: "10:45", title: "Hydration & Stretch Break", type: "break", duration: 15 },
-    { time: "11:00", title: "Check Emails & Messages", type "task", duration: 30 },
+    { time: "11:00", title: "Check Emails & Messages", type: "task", duration: 30 },
     { time: "11:30", title: "Focus Work Session 2", type: "task", duration: 60 },
     { time: "12:30", title: "Lunch Break", type: "break", duration: 60 },
     { time: "13:30", title: "Team Meeting", type: "event", duration: 45 },
