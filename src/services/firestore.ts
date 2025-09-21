@@ -117,6 +117,15 @@ export async function createCalendarEvent(userId: string, event: Omit<CalendarEv
     await addDoc(collection(db, EVENTS_COLLECTION), newEvent);
 }
 
+// --- Habit Management ---
+export async function createHabit(userId: string, habit: Omit<Habit, 'id' | 'userId'>): Promise<void> {
+    const newHabit = {
+        ...habit,
+        userId: userId,
+    };
+    await addDoc(collection(db, HABITS_COLLECTION), newHabit);
+}
+
 
 // --- Mood Logging ---
 export async function logMood(userId: string, mood: 'Happy' | 'Neutral' | 'Sad', notes?: string): Promise<void> {
