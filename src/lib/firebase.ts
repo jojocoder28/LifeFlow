@@ -1,6 +1,6 @@
 // src/lib/firebase.ts
 import { initializeApp, getApps, getApp } from 'firebase/app';
-import { getFirestore } from 'firebase/firestore';
+import { getFirestore, initializeFirestore, memoryLocalCache } from 'firebase/firestore';
 
 const firebaseConfig = {
   projectId: 'studio-4803035115-4fc90',
@@ -13,6 +13,12 @@ const firebaseConfig = {
 
 // Initialize Firebase
 const app = !getApps().length ? initializeApp(firebaseConfig) : getApp();
-const db = getFirestore(app);
+
+// To avoid "client is offline" errors during server-side rendering,
+// we initialize Firestore with memory-only cache, as file-system-based
+// persistence is not available in server environments.
+const db = initializeFirestore(app, {
+    localCache: memoryLocalCache()
+});
 
 export { app, db };
