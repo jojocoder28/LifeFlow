@@ -21,9 +21,11 @@ export default function DashboardPage() {
       <div className="grid gap-6 md:grid-cols-2 lg:grid-cols-3">
         <Card className="lg:col-span-2">
           <CardHeader>
-            <CardTitle className="flex items-center gap-2">
-              <Activity className="text-primary" />
-              Activity Feed
+            <CardTitle>
+              <div className="flex items-center gap-2">
+                <Activity className="text-primary" />
+                Activity Feed
+              </div>
             </CardTitle>
             <CardDescription>
               Your upcoming tasks and events for today.
@@ -37,9 +39,11 @@ export default function DashboardPage() {
         <div className="space-y-6">
           <Card>
             <CardHeader>
-              <CardTitle className="flex items-center gap-2">
-                <Sun className="text-amber-500" />
-                Mood Check-in
+              <CardTitle>
+                <div className="flex items-center gap-2">
+                  <Sun className="text-amber-500" />
+                  Mood Check-in
+                </div>
               </CardTitle>
               <CardDescription>How are you feeling today?</CardDescription>
             </CardHeader>
@@ -52,14 +56,16 @@ export default function DashboardPage() {
 
           <Card>
             <CardHeader>
-               <CardTitle className="flex items-center gap-2">
-                <BotMessageSquare className="text-accent" />
-                AI Companion
+               <CardTitle>
+                <div className="flex items-center gap-2">
+                  <BotMessageSquare className="text-accent" />
+                  AI Companion
+                </div>
               </CardTitle>
               <CardDescription>
                 Need some motivation or advice?
               </CardDescription>
-            </Header>
+            </CardHeader>
             <CardContent>
               <Button asChild className="w-full">
                 <Link href="/chat">Start a Conversation</Link>
